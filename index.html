@@ -1,0 +1,771 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+#wrap{font-family:var(--font-mono,monospace);font-size:12px;border:0.5px solid var(--color-border-tertiary);border-radius:8px;overflow:hidden;background:var(--color-background-primary)}
+#titlebar{padding:9px 14px 7px;border-bottom:0.5px solid var(--color-border-tertiary);background:var(--color-background-primary)}
+#titlebar h1{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:2px}
+#titlebar p{font-size:10px;color:var(--color-text-secondary)}
+#app{display:grid;grid-template-columns:175px 1fr 185px;height:510px}
+.left{border-right:0.5px solid var(--color-border-tertiary);overflow-y:auto;padding:6px 0;background:var(--color-background-primary);display:flex;flex-direction:column;justify-content:center}
+.right{border-left:0.5px solid var(--color-border-tertiary);padding:11px;display:flex;flex-direction:column;gap:11px;overflow-y:auto;background:var(--color-background-primary)}
+.mid{position:relative;overflow:hidden}
+canvas#cv{width:100%;height:100%;display:block;cursor:grab}
+canvas#cv:active{cursor:grabbing}
+.brow{display:flex;align-items:center;gap:7px;padding:7px 12px;cursor:pointer;border-left:2px solid transparent;transition:background .12s}
+.brow:hover{background:var(--color-background-secondary)}
+.brow.on{background:var(--color-background-secondary);border-left-color:var(--color-text-primary)}
+.brow.on .bn{color:var(--color-text-primary);font-weight:500}
+.bn{font-size:11px;color:var(--color-text-secondary)}
+.bs{font-size:9px;color:var(--color-text-tertiary);margin-top:1px}
+#axesCv{position:absolute;top:8px;left:8px;width:80px;height:80px;pointer-events:none}
+#overlay{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+#modeRow,#utilRow{display:flex;gap:2px;padding:3px;background:rgba(30,30,35,.88);border:0.5px solid #3a3a3a}
+.vb{background:transparent;border:0.5px solid transparent;color:#888;font-family:var(--font-mono,monospace);font-size:10px;padding:4px 8px;cursor:pointer;display:flex;align-items:center;gap:4px;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+.vb:hover{color:#ddd;background:rgba(255,255,255,.1);border-color:#555}
+.vb.on{color:#c8a96e;border-color:#c8a96e;background:rgba(200,169,110,.15)}
+.lbg .vb{color:#555}.lbg .vb:hover{color:#111;background:rgba(0,0,0,.07);border-color:#aaa}
+.lbg .vb.on{color:#7a5800;border-color:#c8a96e;background:rgba(200,169,110,.18)}
+#modeRow.lbg,#utilRow.lbg{background:rgba(240,240,235,.9);border-color:#ccc}
+#navBar{position:absolute;bottom:28px;left:8px;display:flex;gap:3px}
+.nb{background:rgba(30,30,35,.88);border:0.5px solid #3a3a3a;color:#888;font-family:var(--font-mono,monospace);font-size:10px;padding:4px 8px;cursor:pointer;display:flex;align-items:center;gap:4px;transition:background .15s,color .15s,border-color .15s}
+.nb:hover{color:#c8a96e;background:rgba(200,169,110,.08);border-color:#666}
+.nb.lbg{background:rgba(240,240,235,.9);border-color:#ccc;color:#555}
+.nb.lbg:hover{color:#7a5800;background:rgba(200,169,110,.12);border-color:#aaa}
+#credits{position:absolute;bottom:8px;left:8px;font-size:9px;color:#444;font-family:var(--font-mono,monospace);line-height:1.4}
+#credits.lbg{color:#aaa}
+#credits a{color:inherit;text-decoration:none;border-bottom:0.5px solid currentColor}
+#hint{position:absolute;bottom:8px;right:8px;font-size:9px;color:#444;text-align:right;line-height:1.8;font-family:var(--font-mono,monospace)}
+#hint.lbg{color:#aaa}
+.sec-lbl{font-size:9px;color:var(--color-text-tertiary);letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px}
+.wval{font-size:22px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px}
+.wunit{font-size:10px;color:var(--color-text-secondary)}
+.stat{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:11px}
+.stat:last-child{border:none}
+.sk{color:var(--color-text-secondary)}.sv{color:var(--color-text-primary);font-weight:500}
+select{background:var(--color-background-secondary);border:0.5px solid var(--color-border-secondary);color:var(--color-text-primary);font-family:var(--font-mono,monospace);font-size:11px;padding:4px 6px;width:100%;cursor:pointer;transition:border-color .12s}
+select:hover{border-color:var(--color-border-primary)}
+.xbtn{margin-top:auto;background:transparent;border:0.5px solid var(--color-border-secondary);color:var(--color-text-secondary);font-family:var(--font-mono,monospace);font-size:11px;padding:9px;cursor:pointer;letter-spacing:.04em;transition:background .15s,color .15s,border-color .15s}
+.xbtn:hover{background:var(--color-background-secondary);color:var(--color-text-primary);border-color:var(--color-border-primary)}
+input[type=range]{width:100%;cursor:pointer}
+/* Know-more button */
+#knowMore{background:transparent;border:none;color:var(--color-text-tertiary);font-family:var(--font-mono,monospace);font-size:10px;padding:0;cursor:pointer;letter-spacing:.02em;transition:color .15s;text-decoration:underline;text-underline-offset:2px;text-align:left}
+#knowMore:hover{color:var(--color-text-primary)}
+/* Modal */
+#modalOverlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:none;align-items:center;justify-content:center}
+#modalOverlay.open{display:flex}
+#modal{max-width:460px;width:92%;padding:32px 34px 28px;position:relative;border-radius:2px}
+#modal.dark-modal{background:#101012;color:#f0ede8}
+#modal.light-modal{background:#fafaf8;color:#111111}
+#modal h2{font-size:14px;font-weight:600;margin-bottom:18px;letter-spacing:.01em;font-family:var(--font-mono,monospace)}
+#modal.dark-modal h2{color:#f0ede8}
+#modal.light-modal h2{color:#111111}
+#modal p{font-size:12px;line-height:1.85;margin-bottom:13px;font-family:var(--font-mono,monospace)}
+#modal.dark-modal p{color:#b8b4ac}
+#modal.light-modal p{color:#3a3a3a}
+#modal p:last-of-type{margin-bottom:0}
+#modal a{text-underline-offset:3px}
+#modal.dark-modal a{color:#c8a96e}
+#modal.light-modal a{color:#7a5000}
+#modalClose{position:absolute;top:14px;right:18px;background:transparent;border:none;font-size:22px;line-height:1;cursor:pointer;padding:2px 4px;opacity:.4;transition:opacity .15s}
+#modal.dark-modal #modalClose{color:#f0ede8}
+#modal.light-modal #modalClose{color:#111111}
+#modalClose:hover{opacity:1}
+.modal-sig{margin-top:18px!important;padding-top:14px;font-size:11px;opacity:.45}
+</style>
+
+<div id="wrap">
+  <div id="titlebar">
+    <h1>Apple Pencil Grip Customiser <span style="font-size:10px;color:var(--color-text-tertiary);font-weight:400;letter-spacing:.04em">v0.1</span></h1>
+    <p style="margin-bottom:4px">Design your own brush grip for your Apple Pencil</p>
+    <button id="knowMore">Know more about this project →</button>
+  </div>
+
+  <!-- Modal -->
+  <div id="modalOverlay">
+    <div id="modal">
+      <button id="modalClose">×</button>
+      <h2>About this project</h2>
+      <p>Hi there! Thank you for trying out this web app. I vibe coded this in a couple of hours using Claude and was excited to share it. If you like this, have any comments or suggestions feel free to reach out to me via email at <a href="mailto:hello@hanit.in">hello@hanit.in</a></p>
+      <p>Conceptually this started off as an idea where the pencil's shape itself transforms dynamically as you switch brushes digitally. The idea is to bring more tactility in the digital painting experience. Wouldn't it be very cool to have a pencil like that?</p>
+      <p>(I'm building it using Grasshopper to begin with as you are reading this) Stay tuned for updates!</p>
+      <p>P.S. You may have also seen how Apple already casts a virtual shadow in their notes app like this — <a href="https://www.reddit.com/r/iPadPro/comments/1ctvdqe/the_apple_pencil_pro_has_shdows" target="_blank">see here</a></p>
+      <p class="modal-sig">— Hanit &nbsp;·&nbsp; <a href="https://hanit.in" target="_blank">hanit.in</a></p>
+    </div>
+  </div>
+  <div id="app">
+    <div class="left" id="blist"></div>
+    <div class="mid" id="mid">
+      <canvas id="cv"></canvas>
+      <canvas id="axesCv"></canvas>
+      <div id="overlay">
+        <div id="modeRow">
+          <button class="vb on" id="vXray"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1" stroke-dasharray="2 1.5"/><circle cx="6" cy="6" r="2" fill="currentColor" opacity=".4"/></svg>X-Ray</button>
+          <button class="vb" id="vWire"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1"/><ellipse cx="6" cy="6" rx="2.5" ry="5" stroke="currentColor" stroke-width=".7"/><line x1="1" y1="6" x2="11" y2="6" stroke="currentColor" stroke-width=".7"/></svg>Wireframe</button>
+          <button class="vb" id="vShaded" style="opacity:.7"><svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="currentColor"/></svg>Shaded <span style="font-size:8px;background:rgba(200,169,110,.2);color:#c8a96e;border:0.5px solid #c8a96e;padding:1px 5px;border-radius:3px;letter-spacing:.05em;font-family:var(--font-mono,monospace)">beta</span></button>
+        </div>
+        <div id="utilRow">
+          <button class="vb" id="vBg"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="4.5" stroke="currentColor" stroke-width="1"/><path d="M6 1.5v9M1.5 6h9" stroke="currentColor" stroke-width=".7"/></svg>BG</button>
+          <button class="vb on" id="vPencil"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="4.5" y="1" width="3" height="8.5" rx="1.5" stroke="currentColor" stroke-width="1"/><path d="M5.2 9.5l.8 1.5.8-1.5" fill="currentColor"/></svg>Pencil</button>
+        </div>
+      </div>
+      <div id="navBar">
+        <button class="nb" id="nFit"><svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M1 4V1h3M7 1h3v3M10 7v3H7M4 10H1V7" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>Fit</button>
+        <button class="nb" id="nFront"><svg width="11" height="11" viewBox="0 0 11 11" fill="none"><rect x="1" y="1" width="9" height="9" rx="1" stroke="currentColor" stroke-width="1"/><circle cx="5.5" cy="5.5" r="2" stroke="currentColor" stroke-width=".8"/></svg>Front</button>
+        <button class="nb" id="nSide"><svg width="11" height="11" viewBox="0 0 11 11" fill="none"><rect x="1" y="1" width="9" height="9" rx="1" stroke="currentColor" stroke-width="1"/><line x1="5.5" y1="1" x2="5.5" y2="10" stroke="currentColor" stroke-width=".8"/></svg>Side</button>
+        <button class="nb" id="nTop"><svg width="11" height="11" viewBox="0 0 11 11" fill="none"><ellipse cx="5.5" cy="5.5" rx="4" ry="2" stroke="currentColor" stroke-width="1"/><line x1="5.5" y1="3.5" x2="5.5" y2="7.5" stroke="currentColor" stroke-width=".8"/></svg>Top</button>
+      </div>
+      <div id="credits">Designed &amp; developed through vibe coding in <a href="https://claude.ai" target="_blank">Claude</a> by <a href="https://hanit.in" target="_blank">Hanit</a></div>
+      <div id="hint">Click &amp; drag: orbit &nbsp;|&nbsp; Shift+drag: pan &nbsp;|&nbsp; Scroll: zoom</div>
+    </div>
+    <div class="right">
+      <div>
+        <div class="sec-lbl">Handle Width</div>
+        <div class="wval"><span id="wnum">4.0</span> <span class="wunit">mm</span></div>
+        <input type="range" id="wslider" min="2" max="20" value="4" step="0.1">
+      </div>
+      <div>
+        <div class="sec-lbl">Specifications</div>
+        <div class="stat"><span class="sk">Type</span><span class="sv" id="sType">—</span></div>
+        <div class="stat" style="flex-direction:column;align-items:flex-start;gap:4px">
+          <span class="sk">3D Printing Material</span>
+          <select id="matsel"><option>TPU</option><option>PLA</option><option>Wood PLA</option><option>ABS</option></select>
+        </div>
+      </div>
+      <div>
+        <div class="sec-lbl">Brush Stroke Preview</div>
+        <canvas id="strokeCv" width="163" height="52" style="width:100%;height:52px;border:0.5px solid var(--color-border-tertiary);border-radius:4px;display:block"></canvas>
+      </div>
+      <button class="xbtn" id="xbtn">⬡ Export STL</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PENCIL_R = 0.122;
+
+const BRUSHES = [
+  {id:'wooden',     name:'Wooden Brush',  sub:'Tapered artist',    w:4,   sliderMin:2,    sliderMax:7.2,  type:'Artist Handle', taper:'Strong',    mat:'Wood PLA', col:'#c07838', dark:'#7a4828'},
+  {id:'ohto',       name:'Ohto Minimo',   sub:'Ultra-slim 9.3mm',  w:14.4,sliderMin:14.4, sliderMax:20,   type:'Micro Pen',     taper:'None',      mat:'PLA',      col:'#b8b8c8', dark:'#70707e'},
+  {id:'marker',     name:'Thick Marker',  sub:'Permanent marker',  w:4,   sliderMin:2,    sliderMax:6.2,  type:'Perm. Marker',  taper:'Slight',    mat:'ABS',      col:'#787880', dark:'#444448'},
+  {id:'chalk',      name:'Chalk',         sub:'Cylinder flat tip', w:4,   sliderMin:2,    sliderMax:9.2,  type:'Chalk Stick',   taper:'None',      mat:'Matte PLA',col:'#e4e0d4', dark:'#b8b4a8'},
+  {id:'spray',      name:'Spray Can Tip', sub:'Aerosol nozzle',    w:8.5, sliderMin:6.8,  sliderMax:12,   type:'Spray Can',     taper:'Complex',   mat:'PETG',     col:'#8090a0', dark:'#404858'},
+  {id:'highlighter',name:'Highlighter',   sub:'Chisel nib body',   w:5,   sliderMin:2,    sliderMax:9.2,  type:'Highlighter',   taper:'Chisel tip',mat:'TPU',      col:'#f0d020', dark:'#a08800'},
+];
+
+let AB = BRUSHES[0], wMM = 4, mode = 'xray', darkBg = true, showPencil = true;
+const cam = {az:.55, el:.32, dist:1.0, px:0, py:0};
+
+const cv  = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+// Off-screen buffer for the pencil — lets us use destination-in compositing
+const buf = document.createElement('canvas');
+const bctx = buf.getContext('2d');
+
+const axCv  = document.getElementById('axesCv');
+const axCtx = axCv.getContext('2d');
+const midEl = document.getElementById('mid');
+
+function getScale(){ return Math.min(cv.width,cv.height)*0.28/cam.dist; }
+// CSS-space scale for ctx drawing (DPR transform handles physical conversion)
+function getScaleCSS(){ return getScale()/DPR; }
+
+function proj(x,y,z){
+  const {az,el,px,py}=cam;
+  const cA=Math.cos(az),sA=Math.sin(az),cE=Math.cos(el),sE=Math.sin(el);
+  const rx=x*cA-z*sA, ry=y, rz=x*sA+z*cA;
+  const ry2=ry*cE-rz*sE, rz2=ry*sE+rz*cE;
+  const sc=getScaleCSS();
+  const cssW=cv.width/DPR, cssH=cv.height/DPR;
+  return {X:cssW/2+px*sc+rx*sc, Y:cssH/2-py*sc-ry2*sc, z:rz2};
+}
+
+// Physical-pixel proj for z-buffer rasterizer (writes directly to pixel buffer)
+function projPx(x,y,z){
+  const {az,el,px,py}=cam;
+  const cA=Math.cos(az),sA=Math.sin(az),cE=Math.cos(el),sE=Math.sin(el);
+  const rx=x*cA-z*sA, ry=y, rz=x*sA+z*cA;
+  const ry2=ry*cE-rz*sE, rz2=ry*sE+rz*cE;
+  const sc=getScale();
+  return {X:cv.width/2+px*sc*DPR+rx*sc, Y:cv.height/2-py*sc*DPR-ry2*sc, z:rz2};
+}
+
+function rotOnly(x,y,z){
+  const {az,el}=cam;
+  const cA=Math.cos(az),sA=Math.sin(az),cE=Math.cos(el),sE=Math.sin(el);
+  const rx=x*cA-z*sA, ry=y, rz=x*sA+z*cA;
+  return {x:rx, y:ry*cE-rz*sE, z:ry*sE+rz*cE};
+}
+
+function fitDist(){
+  cam.px=0; cam.py=0;
+  const cssW=cv.width/DPR, cssH=cv.height/DPR;
+  cam.dist=(3.8*Math.min(cssW,cssH)*0.28)/(cssH*0.78);
+  render();
+}
+function fitToScreen(){
+  cam.az=.55; cam.el=.32; cam.px=0; cam.py=0;
+  const cssW=cv.width/DPR, cssH=cv.height/DPR;
+  cam.dist=(3.8*Math.min(cssW,cssH)*0.28)/(cssH*0.78);
+  render();
+}
+
+const DPR = Math.min(window.devicePixelRatio||1, 2); // cap at 2x
+
+function resize(){
+  const r=midEl.getBoundingClientRect();
+  // Set canvas pixel buffer at DPR × CSS size for crisp rendering
+  cv.width=Math.round(r.width*DPR); cv.height=Math.round(r.height*DPR);
+  cv.style.width=r.width+'px'; cv.style.height=r.height+'px';
+  buf.width=cv.width; buf.height=cv.height;
+  // Scale all drawing operations by DPR
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+
+// ── geometry ──────────────────────────────────────────────────
+function ring(y,r,segs=22){
+  const pts=[];
+  for(let i=0;i<segs;i++){const a=i/segs*Math.PI*2; pts.push([Math.cos(a)*r,y,Math.sin(a)*r]);}
+  return pts;
+}
+
+function rrRing(y,hw,hd,cr,segs=4){
+  cr=Math.min(cr,Math.min(hw,hd)*.88);
+  const pts=[];
+  const corners=[[hw-cr,hd-cr,0,Math.PI/2],[-(hw-cr),hd-cr,Math.PI/2,Math.PI/2],[-(hw-cr),-(hd-cr),Math.PI,Math.PI/2],[hw-cr,-(hd-cr),Math.PI*1.5,Math.PI/2]];
+  for(const [cx2,cz,sa,sw] of corners)
+    for(let i=0;i<=segs;i++){const a=sa+sw/segs*i; pts.push([cx2+Math.cos(a)*cr,y,cz+Math.sin(a)*cr]);}
+  return pts;
+}
+
+function makeBandFaces(rA,rB,col){
+  const s=rA.length,faces=[];
+  for(let i=0;i<s;i++){
+    const ni=(i+1)%s;
+    const p0=rA[i],p1=rA[ni],p2=rB[ni],p3=rB[i];
+    const mx=(p0[0]+p1[0]+p2[0]+p3[0])/4, mz=(p0[2]+p1[2]+p2[2]+p3[2])/4;
+    const len=Math.sqrt(mx*mx+mz*mz)||1;
+    faces.push({pts:[p0,p1,p2,p3],n:[mx/len,0,mz/len],col});
+  }
+  return faces;
+}
+
+function makeCapFaces(r,y,dir,col){
+  const faces=[],c=[0,y,0],s=r.length;
+  for(let i=0;i<s;i++){
+    const ni=(i+1)%s;
+    faces.push({pts:dir>0?[c,r[i],r[ni]]:[c,r[ni],r[i]], n:[0,dir,0], col});
+  }
+  return faces;
+}
+
+function band(rA,rB,col,F,E){
+  F.push(...makeBandFaces(rA,rB,col));
+  const s=rA.length;
+  for(let i=0;i<s;i++) E.push([rA[i],rA[(i+1)%s]],[rB[i],rB[(i+1)%s]],[rA[i],rB[i]]);
+}
+function cap(r,y,d,col,F,E){ F.push(...makeCapFaces(r,y,d,col)); }
+
+// Apple Pencil 2 — clean D-shaped cylinder, 166mm x 8.9mm diameter
+function buildAP2(){
+  const F=[],E=[],S=32,R=PENCIL_R,TOP=1.45,BOT=-1.05;
+  // Apple Pencil 2 has one flat magnetic side — model as very subtle D-shape
+  // Using a smooth cos-based flatten avoids any crease/seam deformation
+  function apR(y,r){
+    return Array.from({length:S},(_,i)=>{
+      const a=i/S*Math.PI*2;
+      const cosA=Math.cos(a);
+      // Very gentle flattening on the back face only — no sharp discontinuity
+      const flatten = cosA < 0 ? 1.0 + cosA*0.08 : 1.0; // max 8% flatten at back
+      return [Math.cos(a)*r, y, Math.sin(a)*r*flatten];
+    });
+  }
+  const top=apR(TOP,R), bot=apR(BOT,R);
+  cap(top,TOP,1,'#f2f2f2',F,E);
+  band(top,bot,'#f2f2f2',F,E);
+  // silver band near top
+  band(apR(TOP-.04,R*1.005),apR(TOP-.09,R*1.005),'#c8c8c8',F,E);
+  // taper section
+  const tm=apR(BOT-.18,R*.52), te=apR(BOT-.38,R*.06);
+  band(apR(BOT,R),tm,'#dcdcdc',F,E);
+  band(tm,te,'#c8c8c8',F,E);
+  // tip point
+  const tp=[0,BOT-.50,0];
+  for(let i=0;i<S;i++){
+    const ni=(i+1)%S;
+    F.push({pts:[te[i],te[ni],tp],n:[0,-1,0],col:'#b0b0b0'});
+    E.push([te[i],te[ni]],[te[i],tp]);
+  }
+  return {F,E};
+}
+
+// Grip
+function buildGrip(b,wMM){
+  const wallT=0.048, minR=PENCIL_R+wallT;
+  const w=Math.max(0,wMM/32);
+  const id=b.id,S=22,F=[],E=[];
+  const col=b.col,dk=b.dark;
+  const clamp=r=>Math.max(minR,r);
+
+  if(id==='wooden'){
+    const rTop=clamp(minR+w*2.0),rBot=clamp(minR+w*0.08);
+    let prev=ring(1.2,rTop,S); cap(prev,1.2,1,col,F,E);
+    for(let i=1;i<=10;i++){const t=i/10,y=1.2-t*2.2,r=clamp(rTop-(rTop-rBot)*Math.pow(t,.65));const cur=ring(y,r,S);band(prev,cur,col,F,E);prev=cur;}
+    cap(prev,-1.0,-1,dk,F,E);
+    const rF=clamp(minR+w*0.06);
+    band(ring(-1.0,rF*1.04,S),ring(-1.1,rF*1.04,S),'#b0a090',F,E);
+  }
+  else if(id==='ohto'){
+    const rO=Math.max(minR,0.0637+w*0.25);
+    const t=ring(1.05,rO,S),bot=ring(-1.0,rO,S);
+    cap(t,1.05,1,col,F,E); band(t,bot,col,F,E); cap(bot,-1.0,-1,dk,F,E);
+    const b0=ring(.60,rO*1.10,S),b1=ring(.70,rO*1.10,S);
+    band(ring(.60,rO,S),b0,dk,F,E); band(b0,b1,dk,F,E); band(b1,ring(.70,rO,S),dk,F,E);
+  }
+  else if(id==='marker'){
+    const rTop=clamp(minR+w*1.55),rBot=clamp(minR+w*1.18);
+    const c0=ring(1.2,rTop*.88,S),c1=ring(.78,rTop,S);
+    cap(c0,1.2,1,dk,F,E); band(c0,c1,dk,F,E); band(c1,ring(-.88,rBot*.97,S),col,F,E);
+    const bot=ring(-.88,rBot*.9,S); band(ring(-.88,rBot*.97,S),bot,dk,F,E); cap(bot,-.88,-1,dk,F,E);
+  }
+  else if(id==='chalk'){
+    const r=clamp(minR+w*1.1);
+    const t=ring(1.1,r,S),bot=ring(-.95,r,S);
+    cap(t,1.1,1,col,F,E); band(t,bot,col,F,E);
+    const w2=ring(-.95,r*.92,S); band(bot,w2,dk,F,E); cap(w2,-.95,-1,dk,F,E);
+  }
+  else if(id==='spray'){
+    const r=clamp(minR+w*1.50);
+    const t0=ring(1.2,r*.78,S),t1=ring(.90,r,S);
+    cap(t0,1.2,1,dk,F,E); band(t0,t1,dk,F,E); band(t1,ring(-.52,r*.94,S),col,F,E);
+    const sh1=ring(-.78,r*.40,S); band(ring(-.52,r*.94,S),sh1,dk,F,E);
+    const n0=ring(-.78,r*.25,S),n1=ring(-.98,r*.25,S);
+    band(sh1,n0,dk,F,E); band(n0,n1,dk,F,E); cap(n1,-.98,-1,dk,F,E);
+  }
+  else if(id==='highlighter'){
+    const hw=clamp(minR+w*1.75),hd=clamp(minR+w*0.95),cr=Math.min(hw,hd)*.16;
+    const rr=(y,sh=1,sd=1)=>rrRing(y,hw*sh,hd*sd,cr*Math.min(sh,sd),3);
+    cap(rr(1.15,.90,.90),1.15,1,dk,F,E); band(rr(1.15,.90,.90),rr(.68,1,1),dk,F,E);
+    const b0=rr(.68,1,1),b1=rr(-.68,1,1),s2=b0.length;
+    for(let i=0;i<s2;i++){
+      const ni=(i+1)%s2,p0=b0[i],p1=b0[ni],p2=b1[ni],p3=b1[i];
+      const mx=(p0[0]+p1[0])/2,mz=(p0[2]+p1[2])/2,len=Math.sqrt(mx*mx+mz*mz)||1;
+      F.push({pts:[p0,p1,p2,p3],n:[mx/len,0,mz/len],col});
+      E.push([p0,p1],[p2,p3],[p0,p3]);
+    }
+    band(rr(-.68,1,1),rr(-.88,.50,.40),dk,F,E); cap(rr(-.88,.50,.40),-.88,-1,dk,F,E);
+  }
+  return {F,E};
+}
+
+// ── shading ───────────────────────────────────────────────────
+// 3-point lighting (key + fill + rim) like Blender's default
+const LIGHTS=[
+  {dir:[.6,.8,.5],  strength:.55, col:[1,1,1]},       // key light (warm, upper right)
+  {dir:[-.5,.3,-.4],strength:.20, col:[.8,.9,1]},      // fill light (cool, left)
+  {dir:[-.2,-.4,.8],strength:.12, col:[1,.95,.8]},     // rim light (warm, back)
+];
+function shadeCol(hex,n){
+  const [r,g,b]=shadeColRGB(hex,n);
+  return `rgb(${r},${g},${b})`;
+}
+function shadeColRGB(hex,n){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  let rf=0.32,gf=0.32,bf=0.32;
+  for(const L of LIGHTS){
+    const d=Math.max(0, n[0]*L.dir[0]+n[1]*L.dir[1]+n[2]*L.dir[2]);
+    rf+=d*L.strength*L.col[0];
+    gf+=d*L.strength*L.col[1];
+    bf+=d*L.strength*L.col[2];
+  }
+  const c=v=>Math.min(255,Math.max(0,Math.round(v)));
+  return [c(r*rf),c(g*gf),c(b*bf)];
+}
+function hexA(hex,a){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return `rgba(${r},${g},${b},${a})`;}
+
+// sort faces back→front
+function sorted(faces){
+  return faces.map(f=>{
+    const pp=f.pts.map(p=>proj(p[0],p[1],p[2]));
+    return {f,pp,z:pp.reduce((s,p)=>s+p.z,0)/pp.length};
+  }).sort((a,b)=>b.z-a.z);
+}
+
+// Draw sorted faces onto a given context, shaded
+function drawShaded(c, sfaces){
+  for(const {f,pp} of sfaces){
+    c.beginPath(); c.moveTo(pp[0].X,pp[0].Y);
+    for(let i=1;i<pp.length;i++) c.lineTo(pp[i].X,pp[i].Y);
+    c.closePath(); c.fillStyle=shadeCol(f.col,f.n); c.fill();
+  }
+}
+
+function drawEdgesOn(c,edges,col,lw){
+  c.save(); c.strokeStyle=col; c.lineWidth=lw;
+  for(const [a,b] of edges){
+    const pa=proj(a[0],a[1],a[2]),pb=proj(b[0],b[1],b[2]);
+    c.beginPath(); c.moveTo(pa.X,pa.Y); c.lineTo(pb.X,pb.Y); c.stroke();
+  }
+  c.restore();
+}
+
+let GEO=null,AP2=null;
+function buildAll(){ GEO=buildGrip(AB,wMM); AP2=buildAP2(); }
+
+// ── axes gizmo ────────────────────────────────────────────────
+function drawAxesGizmo(){
+  const W=80, H=80, cx=W/2, cy=H/2, arm=26;
+  // Do NOT reassign axCv.width/height here — that resets canvas and causes flicker.
+  // Dimensions are set once at init.
+  axCtx.clearRect(0,0,W,H);
+
+  const axes=[
+    {v:[1,0,0], col:'#e05555', lbl:'X'},
+    {v:[0,1,0], col:'#44c244', lbl:'Y'},
+    {v:[0,0,1], col:'#4488e8', lbl:'Z'}
+  ];
+
+  const prj=axes.map(a=>{
+    const r=rotOnly(a.v[0],a.v[1],a.v[2]);
+    return {...a, ex:cx+r.x*arm, ey:cy-r.y*arm, z:r.z};
+  });
+
+  // draw back-facing stubs dim first (sorted back→front)
+  prj.sort((a,b)=>b.z-a.z);
+  prj.forEach(a=>{
+    axCtx.beginPath();
+    axCtx.moveTo(cx-(a.ex-cx)*.15, cy-(a.ey-cy)*.15);
+    axCtx.lineTo(cx,cy);
+    axCtx.strokeStyle=a.col+'33';
+    axCtx.lineWidth=1;
+    axCtx.stroke();
+  });
+
+  // draw axes front→back (reverse so nearest on top)
+  prj.slice().reverse().forEach(a=>{
+    const dx=a.ex-cx, dy=a.ey-cy;
+    const len=Math.sqrt(dx*dx+dy*dy)||1;
+    const ux=dx/len, uy=dy/len;
+    const arrowLen=7;
+    // shaft — stop short for arrowhead
+    axCtx.beginPath();
+    axCtx.moveTo(cx,cy);
+    axCtx.lineTo(a.ex-ux*arrowLen, a.ey-uy*arrowLen);
+    axCtx.strokeStyle=a.col;
+    axCtx.lineWidth=1;
+    axCtx.stroke();
+    // arrowhead
+    const perpX=-uy*3, perpY=ux*3;
+    axCtx.beginPath();
+    axCtx.moveTo(a.ex, a.ey);
+    axCtx.lineTo(a.ex-ux*arrowLen+perpX, a.ey-uy*arrowLen+perpY);
+    axCtx.lineTo(a.ex-ux*arrowLen-perpX, a.ey-uy*arrowLen-perpY);
+    axCtx.closePath();
+    axCtx.fillStyle=a.col;
+    axCtx.fill();
+    // label — anchored precisely using textAlign/textBaseline
+    axCtx.save();
+    axCtx.fillStyle=a.col;
+    axCtx.font='bold 9px monospace';
+    axCtx.textAlign = ux > 0.2 ? 'left' : ux < -0.2 ? 'right' : 'center';
+    axCtx.textBaseline = uy > 0.2 ? 'top' : uy < -0.2 ? 'bottom' : 'middle';
+    axCtx.fillText(a.lbl, a.ex + ux*5, a.ey + uy*5);
+    axCtx.restore();
+  });
+
+  // centre dot
+  axCtx.beginPath();
+  axCtx.arc(cx,cy,2.5,0,Math.PI*2);
+  axCtx.fillStyle=darkBg?'#aaaaaa':'#555555';
+  axCtx.fill();
+}
+
+// ── RENDER ────────────────────────────────────────────────────
+function render(){
+  if(!GEO||!AP2) return;
+  // CSS dimensions for drawing — transform (DPR) scales to physical pixels
+  const cssW=cv.width/DPR, cssH=cv.height/DPR;
+
+  // Restore DPR transform (resize() sets it, but putImageData resets it)
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.clearRect(0,0,cssW,cssH);
+  ctx.fillStyle=darkBg?'#252528':'#f2f2ee';
+  ctx.fillRect(0,0,cssW,cssH);
+
+  const wireCol=darkBg?'rgba(200,169,110,.82)':'rgba(100,80,20,.75)';
+
+  if(mode==='wireframe'||mode==='xray'){
+    // Grid only needed for non-zbuf modes (shaded draws its own after blit)
+    const gc=darkBg?'rgba(48,48,56,.9)':'rgba(195,195,185,.8)';
+    for(let x=-3;x<=3;x+=.4){const a=proj(x,-1.9,-3),b=proj(x,-1.9,3);ctx.beginPath();ctx.moveTo(a.X,a.Y);ctx.lineTo(b.X,b.Y);ctx.strokeStyle=gc;ctx.lineWidth=.5;ctx.stroke();}
+    for(let z=-3;z<=3;z+=.4){const a=proj(-3,-1.9,z),b=proj(3,-1.9,z);ctx.beginPath();ctx.moveTo(a.X,a.Y);ctx.lineTo(b.X,b.Y);ctx.strokeStyle=gc;ctx.lineWidth=.5;ctx.stroke();}
+  }
+
+  if(mode==='wireframe'){
+    if(showPencil) drawEdgesOn(ctx,AP2.E,wireCol,.6);
+    drawEdgesOn(ctx,GEO.E,wireCol,.75);
+    drawAxesGizmo(); return;
+  }
+
+  if(mode==='xray'){
+    // Draw all faces with low opacity together
+    const all=[...(showPencil?AP2.F:[]),...GEO.F];
+    const s=sorted(all);
+    for(const {f,pp} of s){
+      ctx.beginPath();ctx.moveTo(pp[0].X,pp[0].Y);
+      for(let i=1;i<pp.length;i++) ctx.lineTo(pp[i].X,pp[i].Y);
+      ctx.closePath();
+      ctx.fillStyle=hexA(f.col,darkBg?.05:.07); ctx.fill();
+    }
+    if(showPencil) drawEdgesOn(ctx,AP2.E,wireCol,.3);
+    drawEdgesOn(ctx,GEO.E,wireCol,.4);
+    drawAxesGizmo(); return;
+  }
+
+  // ── SHADED — software z-buffer rasterizer ──────────────────
+  const W=cv.width, H=cv.height; // physical pixels
+  const zbuf=new Float32Array(W*H).fill(Infinity);
+  const imgData=ctx.createImageData(W,H);
+  const pix=imgData.data;
+
+  const bgHex=darkBg?[37,37,40]:[242,242,238];
+  for(let i=0;i<W*H;i++){pix[i*4]=bgHex[0];pix[i*4+1]=bgHex[1];pix[i*4+2]=bgHex[2];pix[i*4+3]=255;}
+
+  // Use projPx for physical-pixel coordinates
+  const allFaces=[...(showPencil?AP2.F:[]),...GEO.F];
+  const tris=[];
+  for(const f of allFaces){
+    const pts3d=f.pts.map(p=>projPx(p[0],p[1],p[2]));
+    const [sr,sg,sb]=shadeColRGB(f.col,f.n);
+    for(let i=1;i<pts3d.length-1;i++){
+      tris.push({v:[pts3d[0],pts3d[i],pts3d[i+1]],r:sr,g:sg,b:sb});
+    }
+  }
+
+  for(const tri of tris){
+    const [v0,v1,v2]=tri.v;
+    const {r,g,b}=tri;
+    const minX=Math.max(0,  Math.floor(Math.min(v0.X,v1.X,v2.X)));
+    const maxX=Math.min(W-1,Math.ceil( Math.max(v0.X,v1.X,v2.X)));
+    const minY=Math.max(0,  Math.floor(Math.min(v0.Y,v1.Y,v2.Y)));
+    const maxY=Math.min(H-1,Math.ceil( Math.max(v0.Y,v1.Y,v2.Y)));
+    if(minX>maxX||minY>maxY) continue;
+    const denom=(v1.Y-v2.Y)*(v0.X-v2.X)+(v2.X-v1.X)*(v0.Y-v2.Y);
+    if(Math.abs(denom)<0.5) continue;
+    const invD=1/denom;
+    for(let py=minY;py<=maxY;py++){
+      for(let px=minX;px<=maxX;px++){
+        const pcx=px+0.5-v2.X, pcy=py+0.5-v2.Y;
+        const w0=((v1.Y-v2.Y)*pcx+(v2.X-v1.X)*pcy)*invD;
+        const w1=((v2.Y-v0.Y)*pcx+(v0.X-v2.X)*pcy)*invD;
+        const w2=1-w0-w1;
+        if(w0<-0.001||w1<-0.001||w2<-0.001) continue;
+        const z=w0*v0.z+w1*v1.z+w2*v2.z;
+        const idx=py*W+px;
+        if(z>=zbuf[idx]) continue;
+        zbuf[idx]=z;
+        const p4=idx*4;
+        pix[p4]=r; pix[p4+1]=g; pix[p4+2]=b;
+      }
+    }
+  }
+
+  // putImageData ignores canvas transform — reset to identity first
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.putImageData(imgData,0,0);
+  // Restore DPR transform for subsequent ctx drawing (grid, gizmo)
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+
+  // Grid on top of zbuf
+  const gc2=darkBg?'rgba(55,55,65,.7)':'rgba(180,180,172,.7)';
+  for(let x=-3;x<=3;x+=.4){const a=proj(x,-1.9,-3),b2=proj(x,-1.9,3);ctx.beginPath();ctx.moveTo(a.X,a.Y);ctx.lineTo(b2.X,b2.Y);ctx.strokeStyle=gc2;ctx.lineWidth=.5;ctx.stroke();}
+  for(let z=-3;z<=3;z+=.4){const a=proj(-3,-1.9,z),b2=proj(3,-1.9,z);ctx.beginPath();ctx.moveTo(a.X,a.Y);ctx.lineTo(b2.X,b2.Y);ctx.strokeStyle=gc2;ctx.lineWidth=.5;ctx.stroke();}
+
+  drawAxesGizmo();
+}
+
+// ── mouse ─────────────────────────────────────────────────────
+let dragging=false,lx=0,ly=0;
+cv.addEventListener('mousedown',e=>{dragging=true;lx=e.clientX;ly=e.clientY;});
+window.addEventListener('mouseup',()=>{dragging=false;});
+window.addEventListener('mousemove',e=>{
+  if(!dragging) return;
+  const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;
+  if(e.shiftKey){const sc=getScale();cam.px+=dx/sc;cam.py-=dy/sc;}
+  else{cam.az+=dx*.007;cam.el=Math.max(-1.4,Math.min(1.4,cam.el+dy*.007));}
+  render();
+});
+cv.addEventListener('wheel',e=>{e.preventDefault();cam.dist=Math.max(0.2,Math.min(8,cam.dist*(1+e.deltaY*.001)));render();},{passive:false});
+let td=null;
+cv.addEventListener('touchstart',e=>{e.preventDefault();if(e.touches.length===1){dragging=true;lx=e.touches[0].clientX;ly=e.touches[0].clientY;}else{td=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);}},{passive:false});
+cv.addEventListener('touchend',()=>{dragging=false;td=null;});
+cv.addEventListener('touchmove',e=>{e.preventDefault();if(e.touches.length===1&&dragging){const dx=e.touches[0].clientX-lx,dy=e.touches[0].clientY-ly;lx=e.touches[0].clientX;ly=e.touches[0].clientY;cam.az+=dx*.007;cam.el=Math.max(-1.4,Math.min(1.4,cam.el+dy*.007));render();}if(e.touches.length===2&&td!==null){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);cam.dist=Math.max(0.2,Math.min(8,cam.dist*(1-(d-td)*.005)));td=d;render();}},{passive:false});
+
+// ── UI ────────────────────────────────────────────────────────
+function applyTheme(){
+  [document.getElementById('modeRow'),document.getElementById('utilRow')].forEach(el=>darkBg?el.classList.remove('lbg'):el.classList.add('lbg'));
+  document.querySelectorAll('.nb').forEach(b=>darkBg?b.classList.remove('lbg'):b.classList.add('lbg'));
+  document.getElementById('hint').className=darkBg?'':'lbg';
+  document.getElementById('credits').className=darkBg?'':'lbg';
+  midEl.style.background=darkBg?'#252528':'#f2f2ee';
+  if(typeof updateModalTheme==='function') updateModalTheme();
+}
+document.getElementById('vBg').onclick=()=>{darkBg=!darkBg;applyTheme();render();drawStrokePreview();};
+document.getElementById('vPencil').onclick=()=>{showPencil=!showPencil;document.getElementById('vPencil').classList.toggle('on',showPencil);render();};
+function setMode(m){mode=m;['vShaded','vWire','vXray'].forEach(id=>document.getElementById(id).classList.remove('on'));document.getElementById(m==='shaded'?'vShaded':m==='wireframe'?'vWire':'vXray').classList.add('on');render();}
+document.getElementById('vXray').onclick=()=>setMode('xray');
+document.getElementById('vWire').onclick=()=>setMode('wireframe');
+document.getElementById('vShaded').onclick=()=>setMode('shaded');
+document.getElementById('nFit').onclick=()=>fitToScreen();
+document.getElementById('nFront').onclick=()=>{cam.az=0;cam.el=0;fitDist();};
+document.getElementById('nSide').onclick=()=>{cam.az=Math.PI/2;cam.el=0;fitDist();};
+document.getElementById('nTop').onclick=()=>{cam.az=0;cam.el=Math.PI/2-.01;fitDist();};
+function updateRight(){
+  document.getElementById('sType').textContent=AB.type;
+  const s=document.getElementById('matsel');
+  for(let o of s.options){if(o.text===AB.mat){s.value=o.value;break;}}
+  drawStrokePreview();
+}
+// ── Brush stroke preview (Procreate/Photoshop style) ──────────
+function drawStrokePreview(){
+  const sc=document.getElementById('strokeCv');
+  if(!sc) return;
+  const W=sc.width, H=sc.height;
+  const c=sc.getContext('2d');
+  c.clearRect(0,0,W,H);
+
+  // Background
+  const isDark=darkBg;
+  c.fillStyle=isDark?'#1c1c20':'#f5f5f0';
+  c.fillRect(0,0,W,H);
+
+  // Each brush type gets a characteristic stroke path + texture
+  const id=AB.id;
+  const baseCol=AB.col;
+
+  // Parse hex colour
+  function hexRgb(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}
+  const [br,bg2,bb]=hexRgb(baseCol);
+
+  // Stroke path — a gentle S-curve across the canvas
+  const pts=[];
+  for(let i=0;i<=60;i++){
+    const t=i/60;
+    const x=8+t*(W-16);
+    const y=H/2+Math.sin(t*Math.PI*1.4)*H*0.22;
+    pts.push({x,y,t});
+  }
+
+  // Pressure profile: thin→thick→thin with per-brush character
+  function pressure(t){
+    if(id==='ohto') return .18+Math.sin(t*Math.PI)*.12; // very thin, barely varies
+    if(id==='wooden') return .28+Math.sin(t*Math.PI)*.52; // wide taper in/out
+    if(id==='marker') return .55+Math.sin(t*Math.PI)*.12; // thick, consistent
+    if(id==='chalk')  return .4+Math.sin(t*Math.PI)*.28;
+    if(id==='spray')  return .5+Math.sin(t*Math.PI)*.3;
+    if(id==='highlighter') return .6+Math.sin(t*Math.PI)*.15; // wide flat
+    return .4+Math.sin(t*Math.PI)*.3;
+  }
+
+  // Max stroke width scaled to wMM
+  const maxW = Math.max(2, Math.min(32, wMM * 1.4));
+
+  // Special: highlighter uses rect-shaped stroke
+  if(id==='highlighter'){
+    c.save();
+    for(let i=1;i<pts.length;i++){
+      const p=pts[i], pv=pts[i-1];
+      const w=pressure(p.t)*maxW;
+      const angle=Math.atan2(p.y-pv.y, p.x-pv.x);
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(angle);
+      const alpha=isDark?0.55:0.5;
+      c.fillStyle=`rgba(${br},${bg2},${bb},${alpha})`;
+      c.fillRect(-2, -w/2, 4, w);
+      c.restore();
+    }
+    c.restore();
+  } else if(id==='chalk'){
+    // Chalk: rough textured strokes using multiple thin offset lines
+    for(let pass=0;pass<3;pass++){
+      const offY=(pass-1)*1.5;
+      c.beginPath();
+      c.moveTo(pts[0].x, pts[0].y+offY);
+      for(let i=1;i<pts.length;i++) c.lineTo(pts[i].x, pts[i].y+offY+(Math.random()-.5)*.8);
+      const alpha=isDark?0.28:0.22;
+      c.strokeStyle=`rgba(${br},${bg2},${bb},${alpha})`;
+      c.lineWidth=pressure(.5)*maxW*(0.4+pass*0.15);
+      c.lineCap='round';
+      c.lineJoin='round';
+      c.stroke();
+    }
+  } else if(id==='spray'){
+    // Spray: soft gaussian-like blob along path
+    for(let i=0;i<pts.length;i+=2){
+      const p=pts[i];
+      const w=pressure(p.t)*maxW*1.2;
+      const grad=c.createRadialGradient(p.x,p.y,0,p.x,p.y,w);
+      const alpha=isDark?.18:.15;
+      grad.addColorStop(0,`rgba(${br},${bg2},${bb},${alpha})`);
+      grad.addColorStop(1,`rgba(${br},${bg2},${bb},0)`);
+      c.beginPath();c.arc(p.x,p.y,w,0,Math.PI*2);
+      c.fillStyle=grad;c.fill();
+    }
+  } else {
+    // Default: smooth tapered stroke
+    c.beginPath();
+    c.moveTo(pts[0].x, pts[0].y);
+    for(let i=1;i<pts.length;i++) c.lineTo(pts[i].x, pts[i].y);
+    const baseAlpha=isDark?0.85:0.75;
+    c.strokeStyle=`rgba(${br},${bg2},${bb},${baseAlpha})`;
+    c.lineWidth=pressure(.5)*maxW;
+    c.lineCap='round'; c.lineJoin='round';
+    c.stroke();
+
+    // Second pass for taper — draw with varying width using segments
+    for(let i=1;i<pts.length;i++){
+      const p=pts[i], pv=pts[i-1];
+      const w=pressure(p.t)*maxW;
+      c.beginPath(); c.moveTo(pv.x,pv.y); c.lineTo(p.x,p.y);
+      c.strokeStyle=`rgba(${br},${bg2},${bb},${baseAlpha})`;
+      c.lineWidth=w; c.lineCap='round';
+      c.stroke();
+    }
+  }
+
+  // Brush name label
+  c.fillStyle=isDark?'rgba(255,255,255,.2)':'rgba(0,0,0,.18)';
+  c.font='8px var(--font-mono,monospace)';
+  c.textAlign='right'; c.textBaseline='bottom';
+  c.fillText(AB.name, W-5, H-4);
+  c.textAlign='left'; c.textBaseline='alphabetic';
+}
+
+function buildList(){
+  const list=document.getElementById('blist');
+  BRUSHES.forEach((b,i)=>{
+    const el=document.createElement('div');
+    el.className='brow'+(i===0?' on':'');
+    el.innerHTML=`<div><div class="bn">${b.name}</div><div class="bs">${b.sub}</div></div>`;
+    el.onclick=()=>{document.querySelectorAll('.brow').forEach(x=>x.classList.remove('on'));el.classList.add('on');AB=b;wMM=b.w;const sl=document.getElementById('wslider');sl.min=b.sliderMin;sl.max=b.sliderMax;sl.step=0.1;sl.value=wMM;document.getElementById('wnum').textContent=wMM.toFixed(1);updateRight();buildAll();render();};
+    list.appendChild(el);
+  });
+}
+document.getElementById('wslider').oninput=e=>{wMM=parseFloat(e.target.value);document.getElementById('wnum').textContent=wMM.toFixed(1);buildAll();render();drawStrokePreview();};
+document.getElementById('xbtn').onclick=()=>{const mat=document.getElementById('matsel').value;const txt=`solid ApplePencilGrip_${AB.id}_${wMM}mm\n; Type: ${AB.type}\n; Material: ${mat}\nendsolid`;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download=`grip_${AB.id}.stl`;a.click();};
+// Modal
+const overlay=document.getElementById('modalOverlay');
+const modal=document.getElementById('modal');
+function updateModalTheme(){modal.className=darkBg?'dark-modal':'light-modal';}
+document.getElementById('knowMore').onclick=()=>{updateModalTheme();overlay.classList.add('open');};
+document.getElementById('modalClose').onclick=()=>overlay.classList.remove('open');
+overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.classList.remove('open');});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('open');});
+
+new ResizeObserver(()=>{resize();buildAll();fitToScreen();}).observe(midEl);
+buildList();updateRight();resize();buildAll();
+axCv.width=80; axCv.height=80;
+(()=>{const sl=document.getElementById('wslider');sl.min=AB.sliderMin;sl.max=AB.sliderMax;sl.value=AB.w;document.getElementById('wnum').textContent=AB.w.toFixed(1);})();
+fitToScreen();
+drawStrokePreview();
+</script>
